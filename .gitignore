@@ -3,3 +3,9 @@
 .env
 agent/node_modules/
 anthropic-ai-claude-agent-sdk-*.tgz
+
+# Frontend dependencies and generated files
+/frontend/node_modules/
+/frontend/dist/
+/frontend/*.tsbuildinfo
+/frontend/.vite/
