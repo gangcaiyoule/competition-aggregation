@@ -9,3 +9,9 @@ anthropic-ai-claude-agent-sdk-*.tgz
 /frontend/dist/
 /frontend/*.tsbuildinfo
 /frontend/.vite/
+
+#ide
+.idea/
+
+#ai
+design-preview
