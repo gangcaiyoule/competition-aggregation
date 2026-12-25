@@ -1,2 +1,5 @@
 /docs
 /output
+.env
+agent/node_modules/
+anthropic-ai-claude-agent-sdk-*.tgz

@@ -37,7 +37,8 @@ func main() {
 	competitionRepo := repository.NewCompetitionRepository(pool)
 	competitionService := competitionapp.NewService(competitionRepo)
 	researchRepo := repository.NewResearchRepository(pool)
-	researchService := researchapp.NewService(researchRepo, competitionService, agent.NewDisabledRunner(), time.Duration(cfg.Research.TimeoutSeconds)*time.Second)
+	researchRunner := agent.NewClaudeAgentRunner(cfg.Research.AgentScript, cfg.Research.BaseURL, cfg.Research.APIKey, cfg.Research.Model, cfg.Research.MaxTurns)
+	researchService := researchapp.NewService(researchRepo, competitionService, researchRunner, time.Duration(cfg.Research.TimeoutSeconds)*time.Second)
 	researchWorker := worker.NewDailyResearch(researchService)
 
 	server := &http.Server{Addr: cfg.HTTP.Addr, Handler: router.Register(router.Dependencies{Competition: handler.NewCompetitionHandler(competitionService), Research: handler.NewResearchHandler(researchService, researchWorker), InternalToken: cfg.Internal.Token}), ReadHeaderTimeout: 10 * time.Second}
