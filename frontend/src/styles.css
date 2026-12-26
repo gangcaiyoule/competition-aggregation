@@ -46,7 +46,7 @@ h1 { margin: 0 0 31px; color: var(--ink); font-size: clamp(52px, 5.45vw, 88px); 
 h1 em { color: #4b216f; font-style: normal; }
 .hero-art { height: 340px; position: relative; display: grid; place-items: center; }
 .hero-art::after { content: ''; position: absolute; width: 270px; height: 84px; bottom: 17px; border-radius: 50%; background: #c7ed6648; filter: blur(15px); }
-.hero-art img { position: relative; z-index: 1; width: min(360px, 82%); height: 360px; object-fit: cover; mix-blend-mode: multiply; filter: saturate(1.07); }
+.hero-art img { position: relative; z-index: 1; width: min(360px, 82%); height: 360px; object-fit: contain; mix-blend-mode: multiply; filter: saturate(1.07); }
 .search-bar { width: min(660px, 100%); min-height: 69px; display: flex; align-items: center; gap: 14px; padding: 7px 8px 7px 23px; border: 2px solid #eadff0; border-radius: 40px; background: #fff; box-shadow: 0 7px 20px #5a2a7b08; }
 .search-bar > .material-symbols-outlined { color: #886d99; font-size: 28px; }
 .search-bar input { flex: 1; min-width: 0; border: 0; outline: 0; color: var(--ink); font-size: 16px; background: transparent; }
@@ -92,11 +92,13 @@ h1 em { color: #4b216f; font-style: normal; }
 .card-plum .card-action { color: var(--ink); }
 .card-action .material-symbols-outlined { font-size: 19px; }
 .round-action { width: 48px; height: 48px; display: grid; place-items: center; margin-top: auto; border: 0; border-radius: 50%; color: var(--ink); background: white; box-shadow: 0 5px 14px #31114a17; }
-.card-image { position: absolute; z-index: 1; width: 57%; height: 65%; object-fit: cover; mix-blend-mode: multiply; opacity: .97; }
-.card-feature .card-image { right: -1%; bottom: -2%; width: 54%; height: 65%; transform: rotate(-4deg); }
-.card-standard .card-image { right: -8%; bottom: -8%; width: 57%; height: 70%; }
-.card-compact .card-image { right: 2%; bottom: 0; width: 48%; height: 90%; }
-.card-lime .card-image { mix-blend-mode: normal; opacity: .9; }
+.card-image { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; padding: 7% 3% 3% 29%; object-fit: contain; object-position: right bottom; mix-blend-mode: multiply; opacity: .36; pointer-events: none; }
+.card-feature .card-image { padding-left: 34%; opacity: .34; transform: rotate(-4deg) scale(1.04); }
+.card-standard .card-image { padding-left: 32%; opacity: .38; }
+.card-compact .card-image { padding-left: 34%; opacity: .42; }
+.card-lime .card-image { mix-blend-mode: normal; opacity: .55; }
+.card-sky .card-image { opacity: .48; }
+.card-coral .card-image { opacity: .5; }
 .card-orb { position: absolute; z-index: 0; border-radius: 48% 52% 43% 57%; opacity: .25; }
 .orb-one { width: 52%; height: 45%; right: -12%; top: -17%; background: #b78be4; transform: rotate(29deg); }
 .orb-two { width: 64%; height: 28%; left: -17%; bottom: -13%; background: #8e57bd; transform: rotate(-23deg); }
