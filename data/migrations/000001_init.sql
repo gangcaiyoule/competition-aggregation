@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS competitions (
     organizer TEXT,
     company TEXT,
     summary TEXT NOT NULL DEFAULT '',
+    summary_short TEXT NOT NULL DEFAULT '',
     competition_type TEXT NOT NULL,
     status TEXT NOT NULL,
     registration_deadline DATE,

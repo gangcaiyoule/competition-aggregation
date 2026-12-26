@@ -8,6 +8,7 @@ type Item struct {
 	Organizer            string     `json:"organizer,omitempty"`
 	Company              string     `json:"company,omitempty"`
 	Summary              string     `json:"summary"`
+	SummaryShort         string     `json:"summary_short,omitempty"`
 	CompetitionType      string     `json:"competition_type"`
 	Status               string     `json:"status"`
 	RegistrationDeadline *time.Time `json:"registration_deadline"`

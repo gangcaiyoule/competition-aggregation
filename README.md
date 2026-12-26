@@ -6,7 +6,7 @@
 docker compose up -d postgres
 ```
 
-数据库容器首次创建时会自动执行 `data/migrations/000001_init.sql`。如果已经创建过数据卷，修改迁移文件不会自动重新执行，需要手动执行迁移或删除本地数据卷。
+数据库容器首次创建时会执行 `data/migrations/000001_init.sql`。后端每次启动都会执行迁移 runner，补齐 `data/migrations` 下尚未完成的版本。迁移版本记录在 PostgreSQL 的 `schema_migrations` 表中，启动过程使用事务和 advisory lock，重复启动会自动跳过已完成的版本，因此已有数据卷不需要删除或手动执行新增迁移。
 
 ## 配置 TokenDance 和 Claude Agent SDK
 

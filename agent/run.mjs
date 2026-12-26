@@ -79,24 +79,19 @@ function extractJson(value) {
     throw new Error("agent returned an empty response");
   }
   try {
-    const parsed = JSON.parse(trimmed);
-    if (!Array.isArray(parsed)) {
-      throw new Error("agent response must be a JSON array");
-    }
-    return JSON.stringify(parsed);
+    return JSON.stringify(JSON.parse(trimmed));
   } catch {
-    const start = trimmed.indexOf("[");
-    const end = trimmed.lastIndexOf("]");
-    if (start < 0 || end <= start) {
-      throw new Error("agent response does not contain a JSON array");
+    const candidates = [
+      [trimmed.indexOf("["), trimmed.lastIndexOf("]")],
+      [trimmed.indexOf("{"), trimmed.lastIndexOf("}")],
+    ].filter(([start, end]) => start >= 0 && end > start).sort((a, b) => a[0] - b[0]);
+    for (const [start, end] of candidates) {
+      try {
+        return JSON.stringify(JSON.parse(trimmed.slice(start, end + 1)));
+      } catch {
+        // Try the next JSON-shaped section.
+      }
     }
-    const candidate = trimmed.slice(start, end + 1);
-    const parsed = JSON.parse(candidate);
-    if (!Array.isArray(parsed)) {
-      throw new Error("agent response must be a JSON array");
-    }
-    return JSON.stringify(parsed);
+    throw new Error("agent response does not contain valid JSON");
   }
 }
-
-

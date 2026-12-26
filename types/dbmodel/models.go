@@ -9,6 +9,7 @@ type Competition struct {
 	Organizer            *string
 	Company              *string
 	Summary              string
+	SummaryShort         string
 	CompetitionType      string
 	Status               string
 	RegistrationDeadline *time.Time
@@ -21,7 +22,6 @@ type Competition struct {
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
 }
-
 type CompetitionChange struct {
 	ID            string
 	CompetitionID string
@@ -30,7 +30,6 @@ type CompetitionChange struct {
 	NewValue      *string
 	DetectedAt    time.Time
 }
-
 type ResearchRun struct {
 	ID             string
 	RunDate        time.Time

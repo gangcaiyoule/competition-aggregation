@@ -15,4 +15,6 @@ type Repository interface {
 	Create(ctx context.Context, competition domain.Competition) error
 	Update(ctx context.Context, competition domain.Competition) error
 	TouchLastSeen(ctx context.Context, id string, seenAt time.Time) error
+
+	UpdateSummaryShort(ctx context.Context, id, summary string) error
 }

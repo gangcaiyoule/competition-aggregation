@@ -18,11 +18,12 @@ type Service struct {
 	runs         repository.Repository
 	competitions *competitionapp.Service
 	runner       agent.Runner
+	summaries    *competitionapp.SummaryService
 	timeout      time.Duration
 }
 
-func NewService(runs repository.Repository, competitions *competitionapp.Service, runner agent.Runner, timeout time.Duration) *Service {
-	return &Service{runs: runs, competitions: competitions, runner: runner, timeout: timeout}
+func NewService(runs repository.Repository, competitions *competitionapp.Service, runner agent.Runner, summaries *competitionapp.SummaryService, timeout time.Duration) *Service {
+	return &Service{runs: runs, competitions: competitions, runner: runner, summaries: summaries, timeout: timeout}
 }
 
 type StartResult struct {
@@ -86,11 +87,15 @@ func (s *Service) Execute(ctx context.Context, runID string) {
 	}
 	stats := domain.Stats{RawResultCount: len(inputs)}
 	for _, input := range inputs {
-		action, err := s.competitions.Upsert(runCtx, input)
+		result, err := s.competitions.UpsertWithResult(runCtx, input)
 		if err != nil {
 			continue
 		}
-		switch action {
+		if result.SummaryChanged && s.summaries != nil {
+			competitionID := result.CompetitionID
+			go func() { _ = s.summaries.GenerateByID(context.Background(), competitionID) }()
+		}
+		switch result.Action {
 		case "created":
 			stats.CreatedCount++
 		case "updated":

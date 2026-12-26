@@ -16,6 +16,7 @@ import (
 	researchapp "competition-aggregation/application/research"
 	"competition-aggregation/config"
 	"competition-aggregation/infra/agent"
+	"competition-aggregation/infra/migration"
 	"competition-aggregation/infra/orm"
 	"competition-aggregation/infra/repository"
 	"competition-aggregation/internal/worker"
@@ -33,15 +34,19 @@ func main() {
 		log.Fatal(err)
 	}
 	defer pool.Close()
+	if err := migration.Run(ctx, pool); err != nil {
+		log.Fatal(err)
+	}
 
 	competitionRepo := repository.NewCompetitionRepository(pool)
 	competitionService := competitionapp.NewService(competitionRepo)
 	researchRepo := repository.NewResearchRepository(pool)
 	researchRunner := agent.NewClaudeAgentRunner(cfg.Research.AgentScript, cfg.Research.BaseURL, cfg.Research.APIKey, cfg.Research.Model, cfg.Research.MaxTurns)
-	researchService := researchapp.NewService(researchRepo, competitionService, researchRunner, time.Duration(cfg.Research.TimeoutSeconds)*time.Second)
+	summaryService := competitionapp.NewSummaryService(competitionRepo, researchRunner)
+	researchService := researchapp.NewService(researchRepo, competitionService, researchRunner, summaryService, time.Duration(cfg.Research.TimeoutSeconds)*time.Second)
 	researchWorker := worker.NewDailyResearch(researchService)
 
-	server := &http.Server{Addr: cfg.HTTP.Addr, Handler: router.Register(router.Dependencies{Competition: handler.NewCompetitionHandler(competitionService), Research: handler.NewResearchHandler(researchService, researchWorker), InternalToken: cfg.Internal.Token}), ReadHeaderTimeout: 10 * time.Second}
+	server := &http.Server{Addr: cfg.HTTP.Addr, Handler: router.Register(router.Dependencies{Competition: handler.NewCompetitionHandler(competitionService, summaryService), Research: handler.NewResearchHandler(researchService, researchWorker), InternalToken: cfg.Internal.Token}), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		log.Printf("http server listening on %s", cfg.HTTP.Addr)
 		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {

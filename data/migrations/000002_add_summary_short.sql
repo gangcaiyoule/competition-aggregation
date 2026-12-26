@@ -1,0 +1,1 @@
+ALTER TABLE competitions ADD COLUMN IF NOT EXISTS summary_short TEXT NOT NULL DEFAULT '';

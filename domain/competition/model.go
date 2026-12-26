@@ -35,6 +35,7 @@ type Competition struct {
 	Organizer            string
 	Company              string
 	Summary              string
+	SummaryShort         string
 	CompetitionType      Type
 	Status               Status
 	RegistrationDeadline *time.Time
@@ -47,7 +48,6 @@ type Competition struct {
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
 }
-
 type Input struct {
 	Title                string
 	Organizer            string
@@ -61,7 +61,6 @@ type Input struct {
 	SourceURL            string
 	Confidence           *float64
 }
-
 type MatchKey struct {
 	NormalizedTitle      string
 	Company              string
@@ -69,7 +68,6 @@ type MatchKey struct {
 	RegistrationDeadline *time.Time
 	SubmissionDeadline   *time.Time
 }
-
 type ListFilter struct {
 	Keyword                  string
 	Company                  string
@@ -97,7 +95,6 @@ func NormalizeTitle(value string) string {
 	}, value)
 	return whitespace.ReplaceAllString(value, "")
 }
-
 func NormalizeURL(value string) string {
 	value = strings.TrimSpace(value)
 	parsed, err := url.Parse(value)
@@ -116,15 +113,12 @@ func NormalizeURL(value string) string {
 	parsed.Fragment = ""
 	return strings.TrimRight(parsed.String(), "/")
 }
-
 func (c Input) MatchKey() MatchKey {
 	return MatchKey{NormalizedTitle: NormalizeTitle(c.Title), Company: c.Company, Organizer: c.Organizer, RegistrationDeadline: c.RegistrationDeadline, SubmissionDeadline: c.SubmissionDeadline}
 }
-
 func (c Input) Valid() bool {
 	return strings.TrimSpace(c.Title) != "" && c.CompetitionType != "" && c.Status != ""
 }
-
 func ParseDate(value string) (*time.Time, error) {
 	if strings.TrimSpace(value) == "" {
 		return nil, nil

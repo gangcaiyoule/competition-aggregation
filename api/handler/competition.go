@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strconv"
@@ -13,10 +14,25 @@ import (
 	"competition-aggregation/types/errno"
 )
 
-type CompetitionHandler struct{ service *competitionapp.Service }
+type CompetitionHandler struct {
+	service   *competitionapp.Service
+	summaries *competitionapp.SummaryService
+}
 
-func NewCompetitionHandler(service *competitionapp.Service) *CompetitionHandler {
-	return &CompetitionHandler{service: service}
+func NewCompetitionHandler(service *competitionapp.Service, summaries *competitionapp.SummaryService) *CompetitionHandler {
+	return &CompetitionHandler{service: service, summaries: summaries}
+}
+
+func (h *CompetitionHandler) Home(w http.ResponseWriter, r *http.Request) {
+	clone := r.Clone(r.Context())
+	query := clone.URL.Query()
+	if query.Get("sort") == "" {
+		query.Set("sort", "last_seen_desc")
+	}
+	query.Set("page", "1")
+	query.Set("page_size", "6")
+	clone.URL.RawQuery = query.Encode()
+	h.List(w, clone)
 }
 
 func (h *CompetitionHandler) List(w http.ResponseWriter, r *http.Request) {
@@ -65,6 +81,22 @@ func (h *CompetitionHandler) Filters(w http.ResponseWriter, r *http.Request) {
 	}
 	httputil.JSON(w, 200, filters)
 }
+
+func (h *CompetitionHandler) RefreshSummary(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		httputil.Error(w, http.StatusMethodNotAllowed, "method_not_allowed", "method not allowed", nil)
+		return
+	}
+	id := strings.TrimPrefix(r.URL.Path, "/internal/competitions/")
+	id = strings.TrimSuffix(id, "/summary")
+	if h.summaries == nil {
+		httputil.Error(w, http.StatusServiceUnavailable, "service_unavailable", "summary service is not configured", nil)
+		return
+	}
+	go func() { _ = h.summaries.GenerateByID(context.Background(), id) }()
+	httputil.JSON(w, http.StatusAccepted, map[string]string{"status": "accepted", "competition_id": id})
+}
+
 func parsePositive(value string, fallback int) (int, error) {
 	if value == "" {
 		return fallback, nil
@@ -76,7 +108,7 @@ func parsePositive(value string, fallback int) (int, error) {
 	return parsed, nil
 }
 func toItem(item domain.Competition) model.Item {
-	return model.Item{ID: item.ID, Title: item.Title, Organizer: item.Organizer, Company: item.Company, Summary: item.Summary, CompetitionType: string(item.CompetitionType), Status: string(item.Status), RegistrationDeadline: item.RegistrationDeadline, SubmissionDeadline: item.SubmissionDeadline, OfficialURL: item.OfficialURL, SourceURL: item.SourceURL, Confidence: item.Confidence, FirstSeenAt: item.FirstSeenAt, LastSeenAt: item.LastSeenAt, CreatedAt: item.CreatedAt, UpdatedAt: item.UpdatedAt}
+	return model.Item{ID: item.ID, Title: item.Title, Organizer: item.Organizer, Company: item.Company, Summary: item.Summary, SummaryShort: item.SummaryShort, CompetitionType: string(item.CompetitionType), Status: string(item.Status), RegistrationDeadline: item.RegistrationDeadline, SubmissionDeadline: item.SubmissionDeadline, OfficialURL: item.OfficialURL, SourceURL: item.SourceURL, Confidence: item.Confidence, FirstSeenAt: item.FirstSeenAt, LastSeenAt: item.LastSeenAt, CreatedAt: item.CreatedAt, UpdatedAt: item.UpdatedAt}
 }
 func writeServiceError(w http.ResponseWriter, err error) {
 	switch {

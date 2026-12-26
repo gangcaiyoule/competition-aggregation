@@ -65,6 +65,8 @@ func (r *CompetitionRepository) List(ctx context.Context, filter domain.ListFilt
 		sort = "registration_deadline ASC NULLS LAST"
 	case "registration_deadline_desc":
 		sort = "registration_deadline DESC NULLS LAST"
+	case "last_seen_desc":
+		sort = "last_seen_at DESC"
 	}
 	page := filter.Page
 	if page <= 0 {
@@ -76,7 +78,7 @@ func (r *CompetitionRepository) List(ctx context.Context, filter domain.ListFilt
 	}
 	queryArgs := append([]any{}, args...)
 	queryArgs = append(queryArgs, pageSize, (page-1)*pageSize)
-	query := "SELECT id,title,normalized_title,organizer,company,summary,competition_type,status,registration_deadline,submission_deadline,official_url,source_url,confidence,first_seen_at,last_seen_at,created_at,updated_at " + base + " ORDER BY " + sort + fmt.Sprintf(" LIMIT $%d OFFSET $%d", len(queryArgs)-1, len(queryArgs))
+	query := "SELECT id,title,normalized_title,organizer,company,summary,summary_short,competition_type,status,registration_deadline,submission_deadline,official_url,source_url,confidence,first_seen_at,last_seen_at,created_at,updated_at " + base + " ORDER BY " + sort + fmt.Sprintf(" LIMIT $%d OFFSET $%d", len(queryArgs)-1, len(queryArgs))
 	rows, err := r.db.Query(ctx, query, queryArgs...)
 	if err != nil {
 		return nil, 0, err
@@ -127,7 +129,7 @@ func (r *CompetitionRepository) FindByMatchKey(ctx context.Context, key domain.M
 }
 
 func (r *CompetitionRepository) Create(ctx context.Context, item domain.Competition) error {
-	_, err := r.db.Exec(ctx, `INSERT INTO competitions (id,title,normalized_title,organizer,company,summary,competition_type,status,registration_deadline,submission_deadline,official_url,normalized_official_url,source_url,confidence,first_seen_at,last_seen_at,created_at,updated_at) VALUES ($1,$2,$3,NULLIF($4,''),NULLIF($5,''),$6,$7,$8,$9,$10,NULLIF($11,''),NULLIF($12,''),NULLIF($13,''),$14,$15,$16,$17,$18)`, item.ID, item.Title, item.NormalizedTitle, item.Organizer, item.Company, item.Summary, item.CompetitionType, item.Status, item.RegistrationDeadline, item.SubmissionDeadline, item.OfficialURL, domain.NormalizeURL(item.OfficialURL), item.SourceURL, item.Confidence, item.FirstSeenAt, item.LastSeenAt, item.CreatedAt, item.UpdatedAt)
+	_, err := r.db.Exec(ctx, `INSERT INTO competitions (id,title,normalized_title,organizer,company,summary,summary_short,competition_type,status,registration_deadline,submission_deadline,official_url,normalized_official_url,source_url,confidence,first_seen_at,last_seen_at,created_at,updated_at) VALUES ($1,$2,$3,NULLIF($4,''),NULLIF($5,''),$6,NULLIF($7,''),$8,$9,$10,$11,NULLIF($12,''),NULLIF($13,''),NULLIF($14,''),$15,$16,$17,$18,$19)`, item.ID, item.Title, item.NormalizedTitle, item.Organizer, item.Company, item.Summary, item.SummaryShort, item.CompetitionType, item.Status, item.RegistrationDeadline, item.SubmissionDeadline, item.OfficialURL, domain.NormalizeURL(item.OfficialURL), item.SourceURL, item.Confidence, item.FirstSeenAt, item.LastSeenAt, item.CreatedAt, item.UpdatedAt)
 	return err
 }
 
@@ -136,22 +138,27 @@ func (r *CompetitionRepository) TouchLastSeen(ctx context.Context, id string, se
 	return err
 }
 func (r *CompetitionRepository) Update(ctx context.Context, item domain.Competition) error {
-	_, err := r.db.Exec(ctx, `UPDATE competitions SET title=$2,normalized_title=$3,organizer=NULLIF($4,''),company=NULLIF($5,''),summary=$6,competition_type=$7,status=$8,registration_deadline=$9,submission_deadline=$10,official_url=NULLIF($11,''),normalized_official_url=NULLIF($12,''),source_url=NULLIF($13,''),confidence=$14,last_seen_at=$15,updated_at=$16 WHERE id=$1`, item.ID, item.Title, item.NormalizedTitle, item.Organizer, item.Company, item.Summary, item.CompetitionType, item.Status, item.RegistrationDeadline, item.SubmissionDeadline, item.OfficialURL, domain.NormalizeURL(item.OfficialURL), item.SourceURL, item.Confidence, item.LastSeenAt, item.UpdatedAt)
+	_, err := r.db.Exec(ctx, `UPDATE competitions SET title=$2,normalized_title=$3,organizer=NULLIF($4,''),company=NULLIF($5,''),summary=$6,summary_short=NULLIF($7,''),competition_type=$8,status=$9,registration_deadline=$10,submission_deadline=$11,official_url=NULLIF($12,''),normalized_official_url=NULLIF($13,''),source_url=NULLIF($14,''),confidence=$15,last_seen_at=$16,updated_at=$17 WHERE id=$1`, item.ID, item.Title, item.NormalizedTitle, item.Organizer, item.Company, item.Summary, item.SummaryShort, item.CompetitionType, item.Status, item.RegistrationDeadline, item.SubmissionDeadline, item.OfficialURL, domain.NormalizeURL(item.OfficialURL), item.SourceURL, item.Confidence, item.LastSeenAt, item.UpdatedAt)
 	return err
 }
 
-const competitionSelect = `SELECT id,title,normalized_title,organizer,company,summary,competition_type,status,registration_deadline,submission_deadline,official_url,source_url,confidence,first_seen_at,last_seen_at,created_at,updated_at FROM competitions`
+func (r *CompetitionRepository) UpdateSummaryShort(ctx context.Context, id, summary string) error {
+	_, err := r.db.Exec(ctx, `UPDATE competitions SET summary_short=$2,updated_at=NOW() WHERE id=$1`, id, summary)
+	return err
+}
+
+const competitionSelect = `SELECT id,title,normalized_title,organizer,company,summary,summary_short,competition_type,status,registration_deadline,submission_deadline,official_url,source_url,confidence,first_seen_at,last_seen_at,created_at,updated_at FROM competitions`
 
 type rowScanner interface{ Scan(dest ...any) error }
 
 func scanCompetition(row rowScanner) (domain.Competition, error) {
 	var item dbmodel.Competition
-	err := row.Scan(&item.ID, &item.Title, &item.NormalizedTitle, &item.Organizer, &item.Company, &item.Summary, &item.CompetitionType, &item.Status, &item.RegistrationDeadline, &item.SubmissionDeadline, &item.OfficialURL, &item.SourceURL, &item.Confidence, &item.FirstSeenAt, &item.LastSeenAt, &item.CreatedAt, &item.UpdatedAt)
+	err := row.Scan(&item.ID, &item.Title, &item.NormalizedTitle, &item.Organizer, &item.Company, &item.Summary, &item.SummaryShort, &item.CompetitionType, &item.Status, &item.RegistrationDeadline, &item.SubmissionDeadline, &item.OfficialURL, &item.SourceURL, &item.Confidence, &item.FirstSeenAt, &item.LastSeenAt, &item.CreatedAt, &item.UpdatedAt)
 	return toDomain(item), err
 }
 
 func toDomain(item dbmodel.Competition) domain.Competition {
-	return domain.Competition{ID: item.ID, Title: item.Title, NormalizedTitle: item.NormalizedTitle, Organizer: value(item.Organizer), Company: value(item.Company), Summary: item.Summary, CompetitionType: domain.Type(item.CompetitionType), Status: domain.Status(item.Status), RegistrationDeadline: item.RegistrationDeadline, SubmissionDeadline: item.SubmissionDeadline, OfficialURL: value(item.OfficialURL), SourceURL: value(item.SourceURL), Confidence: item.Confidence, FirstSeenAt: item.FirstSeenAt, LastSeenAt: item.LastSeenAt, CreatedAt: item.CreatedAt, UpdatedAt: item.UpdatedAt}
+	return domain.Competition{ID: item.ID, Title: item.Title, NormalizedTitle: item.NormalizedTitle, Organizer: value(item.Organizer), Company: value(item.Company), Summary: item.Summary, SummaryShort: item.SummaryShort, CompetitionType: domain.Type(item.CompetitionType), Status: domain.Status(item.Status), RegistrationDeadline: item.RegistrationDeadline, SubmissionDeadline: item.SubmissionDeadline, OfficialURL: value(item.OfficialURL), SourceURL: value(item.SourceURL), Confidence: item.Confidence, FirstSeenAt: item.FirstSeenAt, LastSeenAt: item.LastSeenAt, CreatedAt: item.CreatedAt, UpdatedAt: item.UpdatedAt}
 }
 
 func value(value *string) string {

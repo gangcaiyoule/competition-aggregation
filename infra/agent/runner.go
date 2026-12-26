@@ -15,6 +15,10 @@ type Runner interface {
 	Run(ctx context.Context) (json.RawMessage, error)
 }
 
+type PromptRunner interface {
+	RunPrompt(ctx context.Context, prompt string) (json.RawMessage, error)
+}
+
 type ClaudeAgentRunner struct {
 	Script   string
 	BaseURL  string
@@ -29,6 +33,18 @@ func NewClaudeAgentRunner(script, baseURL, apiKey, model string, maxTurns int) *
 }
 
 func (r *ClaudeAgentRunner) Run(ctx context.Context) (json.RawMessage, error) {
+	output, err := r.RunPrompt(ctx, r.prompt())
+	if err != nil {
+		return nil, err
+	}
+	var parsed []json.RawMessage
+	if err := json.Unmarshal(output, &parsed); err != nil {
+		return nil, fmt.Errorf("claude agent sdk returned invalid JSON: %w", err)
+	}
+	return output, nil
+}
+
+func (r *ClaudeAgentRunner) RunPrompt(ctx context.Context, prompt string) (json.RawMessage, error) {
 	if strings.TrimSpace(r.APIKey) == "" {
 		return nil, errors.New("TOKENDANCE_API_KEY is required")
 	}
@@ -44,7 +60,7 @@ func (r *ClaudeAgentRunner) Run(ctx context.Context) (json.RawMessage, error) {
 		return nil, fmt.Errorf("resolve agent script: %w", err)
 	}
 	command := exec.CommandContext(ctx, "node", script)
-	command.Stdin = strings.NewReader(r.prompt())
+	command.Stdin = strings.NewReader(prompt)
 	command.Env = append(os.Environ(),
 		"ANTHROPIC_BASE_URL="+strings.TrimRight(r.BaseURL, "/"),
 		"ANTHROPIC_API_KEY="+r.APIKey,
@@ -66,10 +82,6 @@ func (r *ClaudeAgentRunner) Run(ctx context.Context) (json.RawMessage, error) {
 			}
 		}
 		return nil, fmt.Errorf("claude agent sdk: %w", err)
-	}
-	var parsed []json.RawMessage
-	if err := json.Unmarshal(output, &parsed); err != nil {
-		return nil, fmt.Errorf("claude agent sdk returned invalid JSON: %w", err)
 	}
 	return json.RawMessage(output), nil
 }

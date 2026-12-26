@@ -23,6 +23,12 @@ func NewService(repo repository.Repository) *Service {
 	return &Service{repo: repo, now: time.Now}
 }
 
+type UpsertResult struct {
+	Action         string
+	CompetitionID  string
+	SummaryChanged bool
+}
+
 type ListResult struct {
 	Items      []domain.Competition
 	Total      int64
@@ -99,9 +105,9 @@ type Filters struct {
 	Statuses         []Option `json:"statuses"`
 }
 
-func (s *Service) Upsert(ctx context.Context, input domain.Input) (action string, err error) {
+func (s *Service) UpsertWithResult(ctx context.Context, input domain.Input) (UpsertResult, error) {
 	if !input.Valid() {
-		return "", errno.ErrInvalidParameter
+		return UpsertResult{}, errno.ErrInvalidParameter
 	}
 	input.Title = strings.TrimSpace(input.Title)
 	input.OfficialURL = domain.NormalizeURL(input.OfficialURL)
@@ -110,16 +116,17 @@ func (s *Service) Upsert(ctx context.Context, input domain.Input) (action string
 	input.Status = normalizeStatus(input.Status)
 
 	var existing *domain.Competition
+	var err error
 	if input.OfficialURL != "" {
 		existing, err = s.repo.FindByOfficialURL(ctx, input.OfficialURL)
 		if err != nil {
-			return "", err
+			return UpsertResult{}, err
 		}
 	}
 	if existing == nil {
 		existing, err = s.repo.FindByMatchKey(ctx, input.MatchKey())
 		if err != nil {
-			return "", err
+			return UpsertResult{}, err
 		}
 	}
 	if existing == nil {
@@ -133,9 +140,9 @@ func (s *Service) Upsert(ctx context.Context, input domain.Input) (action string
 			FirstSeenAt: now, LastSeenAt: now, CreatedAt: now, UpdatedAt: now,
 		}
 		if err := s.repo.Create(ctx, item); err != nil {
-			return "", err
+			return UpsertResult{}, err
 		}
-		return "created", nil
+		return UpsertResult{Action: "created", CompetitionID: item.ID, SummaryChanged: true}, nil
 	}
 
 	changed := false
@@ -196,15 +203,20 @@ func (s *Service) Upsert(ctx context.Context, input domain.Input) (action string
 	item.LastSeenAt = s.now()
 	if !changed {
 		if err := s.repo.TouchLastSeen(ctx, item.ID, item.LastSeenAt); err != nil {
-			return "", err
+			return UpsertResult{}, err
 		}
-		return "skipped", nil
+		return UpsertResult{Action: "skipped", CompetitionID: item.ID}, nil
 	}
 	item.UpdatedAt = s.now()
 	if err := s.repo.Update(ctx, item); err != nil {
-		return "", err
+		return UpsertResult{}, err
 	}
-	return "updated", nil
+	return UpsertResult{Action: "updated", CompetitionID: item.ID, SummaryChanged: true}, nil
+}
+
+func (s *Service) Upsert(ctx context.Context, input domain.Input) (string, error) {
+	result, err := s.UpsertWithResult(ctx, input)
+	return result.Action, err
 }
 
 func normalizeType(value domain.Type) domain.Type {
