@@ -65,8 +65,36 @@ function StatusBadge({ status }: { status: Competition['status'] }) {
   return <span className={`status-badge ${status === '报名中' ? 'is-open' : status === '即将截止' ? 'is-ending' : 'is-online'}`}><Icon>{icon}</Icon>{status}</span>;
 }
 
+function CardClipPaths() {
+  return <svg className="card-clip-paths" width="0" height="0" aria-hidden="true">
+    <defs>
+      <clipPath id="card-clip-feature" clipPathUnits="objectBoundingBox">
+        <path d="M .05 0 H .945 Q 1 0 1 .09 V .815 Q 1 .901 .95 .916 C .723 .966 .352 .991 .059 1 Q 0 1 0 .912 V .095 Q 0 0 .05 0 Z" />
+      </clipPath>
+      <clipPath id="card-clip-right-slope" clipPathUnits="objectBoundingBox">
+        <path d="M .064 0 H .929 Q 1.003 0 .979 .094 L .802 .902 Q .781 1 .715 1 H .064 Q 0 1 0 .905 V .095 Q 0 0 .064 0 Z" />
+      </clipPath>
+      <clipPath id="card-clip-left-slope" clipPathUnits="objectBoundingBox">
+        <path d="M .284 0 H .938 Q 1 0 1 .091 V .886 Q 1 .981 .937 .983 L .063 1 Q -.002 1 .02 .909 L .199 .102 Q .221 0 .284 0 Z" />
+      </clipPath>
+      <clipPath id="card-clip-compact" clipPathUnits="objectBoundingBox">
+        <path d="M .098 .044 L .934 0 Q 1 0 .995 .123 L .974 .842 Q .971 .95 .907 .955 L .061 1 Q -.005 1 .005 .878 L .033 .159 Q .039 .049 .098 .044 Z" />
+      </clipPath>
+    </defs>
+  </svg>;
+}
+
 function CompetitionCard({ item }: { item: Competition }) {
   return <article className={`competition-card card-${item.tone} card-${item.size}`}>
+    <div className="card-visual" aria-hidden="true">
+      <div className="card-surface">
+        <svg className="card-waves" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <path className="card-wave-top" d="M 39 0 H 100 V 75 C 88 81 94 53 77 56 C 64 57 58 51 56 36 C 54 20 37 28 39 0 Z" />
+          <path className="card-wave-bottom" d="M 0 85 C 8 70 17 80 27 84 C 41 90 42 78 53 78 C 65 78 67 88 76 83 C 86 77 86 63 100 62 V 100 H 0 Z" />
+        </svg>
+        {item.image && <img className="card-image" src={item.image} alt="" />}
+      </div>
+    </div>
     <div className="card-copy">
       <StatusBadge status={item.status} />
       <h2>{item.title.split('\n').map((line) => <span key={line}>{line}</span>)}</h2>
@@ -74,8 +102,6 @@ function CompetitionCard({ item }: { item: Competition }) {
       <div className="meta-row"><span><Icon>calendar_month</Icon>{item.date}</span><span className="meta-separator">|</span><span><Icon>location_on</Icon>{item.mode}</span></div>
       {item.action === 'detail' ? <button className="card-action">查看详情 <Icon>arrow_forward</Icon></button> : <button className="round-action" aria-label={`查看${item.title.replace('\n', '')}详情`}><Icon>arrow_forward</Icon></button>}
     </div>
-    {item.image && <img className="card-image" src={item.image} alt="" />}
-    <span className="card-orb orb-one" /><span className="card-orb orb-two" />
   </article>;
 }
 
@@ -110,7 +136,8 @@ function App() {
         <div className="filter-pills">{filters.map((item) => <button key={item} onClick={() => setFilter(item)} className={`filter-pill ${filter === item ? 'selected' : ''}`}><Icon>{item === '近期赛事' ? 'local_fire_department' : item === '报名中' ? 'fiber_manual_record' : 'schedule'}</Icon>{item}</button>)}</div>
         <label className="mode-select"><span className="sr-only">赛事形式</span><select value={mode} onChange={(event) => setMode(event.target.value)}><option>线上</option><option>线下</option><option>全部</option></select><Icon>expand_more</Icon></label>
       </section>
-      <section className="competition-grid" id="competitions" aria-live="polite">
+      <CardClipPaths />
+      <section className={visible.length === competitions.length ? 'competition-grid competition-grid--featured' : 'competition-grid'} id="competitions" aria-live="polite">
         {visible.length ? visible.map((item) => <CompetitionCard key={item.id} item={item} />) : <div className="empty-state"><Icon>search_off</Icon><h2>暂时没有匹配的赛事</h2><p>换个关键词或筛选条件试试。</p></div>}
       </section>
     </main>
